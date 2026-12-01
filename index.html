@@ -1518,7 +1518,16 @@ function initSwatches(){
 function toast(m,d=2500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),d)}
 function ini(n){return n.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase()}
 function getHdrH(){return document.getElementById('chartHdr').getBoundingClientRect().height||140}
-function safeY(y){return Math.max(getHdrH()+24,y)}
+function nodeHalfH(){let m=0;document.querySelectorAll('.onode').forEach(e=>{m=Math.max(m,e.offsetHeight/2)});return m||90}
+/* nod dilukis dari TITIK TENGAH (translate -50%), maka had atas = tinggi header + separuh tinggi nod + jarak */
+function topLimit(){return getHdrH()+nodeHalfH()+20}
+function shiftIntoView(){
+  if(!nodes.length)return false;
+  const lim=topLimit(),minY=Math.min.apply(null,nodes.map(n=>n.y));
+  if(minY>=lim)return false;
+  const d=lim-minY; nodes.forEach(n=>{n.y+=d}); return true;
+}
+function safeY(y){return Math.max(topLimit(),y)}
 
 // ══ THEME ══
 function setTheme(t){document.body.className=t;renderAll()}
@@ -1574,9 +1583,7 @@ function setHdrStyle(s){
 }
 function enforceGap(){
   const h=document.getElementById('chartHdr');
-  const hdrH=h.getBoundingClientRect().height||120;
-  const minY=hdrH+24;
-  nodes.forEach(n=>{if(n.y<minY)n.y=minY});
+  shiftIntoView();
   renderNodes();renderConn();
 }
 
@@ -1705,7 +1712,7 @@ function calcPos(n,rowVal,colVal){
   const hdrH=getHdrH();
   const canvas=document.getElementById('canvas');
   const W=Math.max(canvas.offsetWidth,1100);
-  const SAFE=hdrH+24;
+  const SAFE=topLimit();
   const ROW_H=175, COL_W=205;
   if(rowVal!=='auto'){
     const row=parseInt(rowVal);
@@ -1798,11 +1805,11 @@ function renderAll(){
 }
 
 function renderNodes(){
+  shiftIntoView();
   document.querySelectorAll('.onode').forEach(e=>e.remove());
   const canvas=document.getElementById('canvas');
   const hdrH=getHdrH();
   nodes.forEach(n=>{
-    if(n.y<hdrH+24)n.y=hdrH+24;
     const el=document.createElement('div');
     el.className='onode '+nodeSty+(n.id===selId?' sel':'');
     el.id='on-'+n.id;
@@ -1943,7 +1950,7 @@ function autoLayout(){
   const hdrH=getHdrH();
   const canvas=document.getElementById('canvas');
   const W=Math.max(canvas.offsetWidth,1100);
-  const SAFE=hdrH+24, ROW_H=175, COL_W=210;
+  const SAFE=topLimit(), ROW_H=175, COL_W=210;
   const lev={};
   nodes.filter(n=>!n.parentId).forEach(n=>lev[n.id]=0);
   let ch=true;
